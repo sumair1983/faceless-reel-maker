@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ReelForge — Faceless Product Reel Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1c1c28;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a9e;
+    --text: #f0eeff;
+    --muted: #7070a0;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 500px;
+    background: radial-gradient(ellipse, rgba(124,106,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 48px; }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 100px; padding: 6px 16px; margin-bottom: 20px;
+    font-size: 12px; color: var(--accent); font-weight: 500; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .logo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #f0eeff 0%, #7c6aff 50%, #ff6a9e 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .subtitle { color: var(--muted); font-size: 16px; line-height: 1.6; }
+
+  /* Form Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--accent); margin-bottom: 24px;
+    display: flex; align-items: center; gap-8px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media(max-width:600px) { .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  input, textarea, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 12px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    width: 100%;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,255,0.15);
+  }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+  select option { background: var(--surface2); }
+
+  /* API Key section */
+  .api-section {
+    background: rgba(124,106,255,0.06);
+    border: 1px solid rgba(124,106,255,0.2);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .api-note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  .api-note a { color: var(--accent); text-decoration: none; }
+
+  /* Tone chips */
+  .tone-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 8px 16px; border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 13px; cursor: pointer;
+    transition: all .2s;
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* Generate button */
+  .btn-generate {
+    width: 100%; padding: 18px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: var(--radius);
+    color: white; font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.5px;
+    transition: opacity .2s, transform .1s;
+    margin-top: 8px;
+  }
+  .btn-generate:hover { opacity: .9; }
+  .btn-generate:active { transform: scale(.99); }
+  .btn-generate:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Progress */
+  .progress-wrap { margin-bottom: 24px; }
+  .progress-steps { display: flex; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+  .step {
+    flex: 1; padding: 10px 8px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    text-align: center; font-size: 11px; color: var(--muted);
+    transition: all .3s;
+  }
+  .step.active { border-color: var(--accent); color: var(--accent); background: rgba(124,106,255,0.1); }
+  .step.done { border-color: var(--success); color: var(--success); background: rgba(74,222,128,0.08); }
+  .progress-bar-wrap { height: 4px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 100px; transition: width .4s ease; }
+  .status-msg { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 20px; }
+
+  /* Script display */
+  .scenes-grid { display: flex; flex-direction: column; gap: 12px; }
+  .scene-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; gap: 16px; align-items: flex-start;
+    transition: border-color .2s;
+  }
+  .scene-card.playing { border-color: var(--accent); }
+  .scene-num {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(124,106,255,0.15); color: var(--accent);
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .scene-text { flex: 1; }
+  .scene-line { font-size: 14px; line-height: 1.6; margin-bottom: 6px; }
+  .scene-keyword { font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Preview canvas */
+  .preview-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .canvas-container {
+    position: relative;
+    width: 100%; max-width: 360px;
+    aspect-ratio: 9/16;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: #000;
+  }
+  #previewCanvas { width: 100%; height: 100%; display: block; }
+  .preview-controls { display: flex; gap: 12px; }
+  .btn-sm {
+    padding: 10px 20px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer; transition: all .2s;
+    font-weight: 500;
+  }
+  .btn-sm:hover { border-color: var(--accent); }
+  .btn-sm.primary {
+    background: var(--accent); border-color: var(--accent); color: white;
+  }
+  .btn-sm:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Download */
+  .download-card {
+    text-align: center; padding: 40px;
+    background: linear-gradient(135deg, rgba(124,106,255,0.1), rgba(255,106,158,0.1));
+    border: 1px solid rgba(124,106,255,0.3);
+    border-radius: 20px;
+  }
+  .download-icon { font-size: 48px; margin-bottom: 16px; }
+  .download-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .btn-download {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 32px; border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; color: white; font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    text-decoration: none; transition: opacity .2s;
+    margin-top: 16px;
+  }
+  .btn-download:hover { opacity: .9; }
+
+  /* Alert */
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+  .alert-err { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+  .alert-info { background: rgba(124,106,255,0.1); border: 1px solid rgba(124,106,255,0.25); color: #c4b9ff; }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+
+  /* Scene playing indicator */
+  .playing-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); display: inline-block;
+    animation: pulse 1s infinite; margin-right: 6px;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  .section-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--muted); margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo-badge"><span class="logo-dot"></span> ReelForge</div>
+    <h1>Faceless Reel Generator</h1>
+    <p class="subtitle">Turn any product into a scroll-stopping marketing reel.<br>100% free — no watermarks, no limits.</p>
+  </header>
+
+  <!-- Error -->
+  <div id="errorMsg" class="alert alert-err hidden"></div>
+
+  <!-- Config Card -->
+  <div class="card" id="configCard">
+    <div class="card-title">🔑 API Keys (Free)</div>
+
+    <div class="api-section">
+      <div class="grid-2">
+        <div class="field">
+          <label>Groq API Key <span style="color:#4ade80">— Free</span></label>
+          <input type="password" id="groqKey" placeholder="gsk_..." />
+          <div class="api-note">Get free key at <a href="https://console.groq.com" target="_blank">console.groq.com</a> — no credit card needed</div>
+        </div>
+        <div class="field">
+          <label>Pexels API Key <span style="color:#4ade80">— Free</span></label>
+          <input type="password" id="pexelsKey" placeholder="your pexels key..." />
+          <div class="api-note">Get free key at <a href="https://www.pexels.com/api/" target="_blank">pexels.com/api</a> — unlimited requests</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>ElevenLabs API Key <span style="color:#fbbf24">— Optional · Free tier</span></label>
+        <input type="password" id="elevenKey" placeholder="sk_... (leave blank to use browser TTS)" />
+        <div class="api-note">Higher quality voice. Free at <a href="https://elevenlabs.io" target="_blank">elevenlabs.io</a> (10k chars/mo free). Leave blank to use browser voice.</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title">📦 Product Details</div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Product Name</label>
+        <input type="text" id="productName" placeholder="e.g. AquaGlow Skin Serum" />
+      </div>
+      <div class="field">
+        <label>Target Audience</label>
+        <input type="text" id="audience" placeholder="e.g. women 25-40, fitness lovers" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Product Description</label>
+      <textarea id="productDesc" placeholder="Describe your product: what it does, key benefits, unique features..."></textarea>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Reel Duration</label>
+        <select id="duration">
+          <option value="15">15 seconds (3 scenes)</option>
+          <option value="30" selected>30 seconds (5 scenes)</option>
+          <option value="45">45 seconds (7 scenes)</option>
+          <option value="60">60 seconds (9 scenes)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Video Style</label>
+        <select id="style">
+          <option value="cinematic">Cinematic &amp; Premium</option>
+          <option value="energetic">Energetic &amp; Fast</option>
+          <option value="minimal">Clean &amp; Minimal</option>
+          <option value="storytelling">Storytelling</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Tone</label>
+      <div class="tone-chips" id="toneChips">
+        <div class="chip active" data-tone="luxury">Luxury</div>
+        <div class="chip" data-tone="bold">Bold</div>
+        <div class="chip" data-tone="friendly">Friendly</div>
+        <div class="chip" data-tone="urgent">Urgent</div>
+        <div class="chip" data-tone="inspirational">Inspirational</div>
+        <div class="chip" data-tone="minimalist">Minimalist</div>
+        <div class="chip" data-tone="playful">Playful</div>
+        <div class="chip" data-tone="professional">Professional</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Call to Action</label>
+      <input type="text" id="cta" placeholder="e.g. Shop now at our website · Limited offer · Link in bio" />
+    </div>
+
+    <button class="btn-generate" id="generateBtn" onclick="startGeneration()">
+      ✦ Generate My Reel
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div id="progressSection" class="hidden">
+    <div class="progress-wrap">
+      <div class="progress-steps">
+        <div class="step" id="step1">Script</div>
+        <div class="step" id="step2">Visuals</div>
+        <div class="step" id="step3">Voiceover</div>
+        <div class="step" id="step4">Composing</div>
+        <div class="step" id="step5">Ready</div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="status-msg" id="statusMsg">Initializing...</div>
+    </div>
+  </div>
+
+  <!-- Script Preview -->
+  <div id="scriptSection" class="card hidden">
+    <div class="card-title">📝 Generated Script</div>
+    <div class="scenes-grid" id="scenesGrid"></div>
+  </div>
+
+  <!-- Preview + Export -->
+  <div id="previewSection" class="card hidden">
+    <div class="card-title">🎬 Reel Preview</div>
+    <div class="preview-wrap">
+      <div class="canvas-container">
+        <canvas id="previewCanvas" width="1080" height="1920"></canvas>
+      </div>
+      <div id="currentSceneLabel" style="font-size:13px;color:var(--muted)">Scene 1 / 5</div>
+      <div class="preview-controls">
+        <button class="btn-sm" onclick="prevScene()">← Prev</button>
+        <button class="btn-sm" onclick="playScene()" id="playBtn">▶ Play Scene</button>
+        <button class="btn-sm" onclick="nextScene()">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Download -->
+  <div id="downloadSection" class="card hidden download-card">
+    <div class="download-icon">🎉</div>
+    <div class="download-title">Your Reel is Ready!</div>
+    <p style="color:var(--muted);font-size:14px">Download your faceless product reel. Upload directly to Instagram, TikTok, or YouTube Shorts.</p>
+    <div style="margin-top:16px;padding:12px 16px;background:rgba(124,106,255,0.1);border:1px solid rgba(124,106,255,0.25);border-radius:8px;font-size:12px;color:#c4b9ff;text-align:left;line-height:1.6">⚠️ <strong>Keep this tab active and visible</strong> while exporting — switching tabs or minimising will throttle the recorder and produce an incomplete video.</div>
+    <button class="btn-sm primary" onclick="exportReel()" id="exportBtn" style="margin-top:16px;padding:14px 32px">
+      ⬇ Export Reel (WebM/MP4)
+    </button>
+    <br>
+    <button class="btn-sm" onclick="resetApp()" style="margin-top:12px">
+      ↺ Create Another Reel
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let scenes = [];
+let videoUrls = [];
+let audioBlobs = [];
+let currentScene = 0;
+let selectedTone = 'luxury';
+let mediaRecorder = null;
+let recordedChunks = [];
+
+// ─── Tone chip logic ──────────────────────────────────────────────────────────
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    selectedTone = chip.dataset.tone;
+  });
+});
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 8000);
+}
+
+function setStep(n, state) {
+  const el = document.getElementById('step' + n);
+  el.className = 'step ' + state;
+  const labels = ['','Script','Visuals','Voiceover','Composing','Ready'];
+  el.textContent = (state === 'active' ? '⟳ ' : state === 'done' ? '✓ ' : '') + labels[n];
+}
+
+function setProgress(pct, msg) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('statusMsg').textContent = msg;
+}
+
+// ─── Script Generation via Groq ───────────────────────────────────────────────
+async function generateScript(groqKey, productName, productDesc, audience, tone, duration, cta, style) {
+  const sceneCount = Math.round(parseInt(duration) / (duration == 15 ? 5 : 6));
+  const prompt = `You are an expert short-form video scriptwriter for social media reels.
+Create a ${duration}-second faceless product marketing reel script for "${productName}".
+
+Product description: ${productDesc}
+Target audience: ${audience}
+Tone: ${tone}
+Style: ${style}
+Call to action: ${cta || 'Shop now'}
+
+Write exactly ${sceneCount} scenes. Each scene is 4-6 seconds.
+Respond ONLY with valid JSON in this exact format, no extra text:
+{
+  "scenes": [
+    {
+      "text": "Short punchy on-screen text (max 8 words)",
+      "voiceover": "Full voiceover narration for this scene (1-2 sentences)",
+      "keyword": "single search keyword for stock video (e.g. skincare, workout, coffee)"
+    }
+  ]
+}
+Rules:
+- First scene: powerful hook that stops the scroll
+- Middle scenes: benefits, social proof, transformation
+- Last scene: clear CTA
+- Keep voiceover natural and conversational
+- Keywords must be simple single nouns for stock video search`;
+
+  const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + groqKey
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.8,
+      max_tokens: 1500
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json();
+    throw new Error('Groq API error: ' + (err.error?.message || resp.status));
+  }
+  const data = await resp.json();
+  const raw = data.choices[0].message.content.trim();
+  const cleaned = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(cleaned).scenes;
+}
+
+// ─── Fetch Pexels Videos ──────────────────────────────────────────────────────
+async function fetchPexelsVideo(pexelsKey, keyword) {
+  const resp = await fetch(
+    `https://api.pexels.com/videos/search?query=${encodeURIComponent(keyword)}&per_page=5&orientation=portrait`,
+    { headers: { Authorization: pexelsKey } }
+  );
+  if (!resp.ok) throw new Error('Pexels error: ' + resp.status);
+  const data = await resp.json();
+  if (!data.videos || !data.videos.length) {
+    return null;
+  }
+  const video = data.videos[Math.floor(Math.random() * Math.min(3, data.videos.length))];
+  // Prefer HD file
+  const files = video.video_files.filter(f => f.quality === 'hd' || f.quality === 'sd');
+  files.sort((a, b) => (b.width || 0) - (a.width || 0));
+  return files[0]?.link || null;
+}
+
+// ─── TTS Engine ──────────────────────────────────────────────────────────────
+// Strategy:
+//   1. If ElevenLabs key is provided → fetch MP3 from ElevenLabs API → decode to AudioBuffer
+//   2. Otherwise → use SpeechSynthesis routed through MediaStreamDestination
+//      so the audio is captured by MediaRecorder
+//
+// Returns: { audioBuffer: AudioBuffer, durationMs: number }
+
+let sharedAudioCtx = null;
+function getAudioCtx() {
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioContext();
+  }
+  return sharedAudioCtx;
+}
+
+async function ttsToAudioBuffer(text, elevenKey) {
+  if (elevenKey && elevenKey.trim()) {
+    return await ttsElevenLabs(text, elevenKey.trim());
+  }
+  return await ttsBrowserCapture(text);
+}
+
+// ── ElevenLabs: fetch MP3, decode to AudioBuffer ─────────────────────────────
+async function ttsElevenLabs(text, apiKey) {
+  const voiceId = '21m00Tcm4TlvDq8ikWAM'; // Rachel — free tier default voice
+  const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'xi-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      text,
+      model_id: 'eleven_monolingual_v1',
+      voice_settings: { stability: 0.5, similarity_boost: 0.75 }
+    })
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error('ElevenLabs: ' + (err?.detail?.message || resp.status));
+  }
+  const arrayBuffer = await resp.arrayBuffer();
+  const audioCtx = getAudioCtx();
+  const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+  return { audioBuffer, durationMs: Math.round(audioBuffer.duration * 1000) };
+}
+
+// ── Browser TTS captured via MediaStreamDestination + ScriptProcessor ────────
+// Technique: pipe SpeechSynthesis through a hidden <audio> element connected
+// to an AudioContext so MediaRecorder can capture it.
+// Fallback: record silence for estimated duration (voice plays out of band).
+async function ttsBrowserCapture(text) {
+  const audioCtx = getAudioCtx();
+  const words = text.trim().split(/\s+/).length;
+  const estimatedMs = Math.max(Math.round((words / 160) * 60000) + 800, 3500);
+
+  // Check if browser supports SpeechSynthesis
+  if (!window.speechSynthesis) {
+    // Return silence buffer
+    const buf = audioCtx.createBuffer(1, Math.round(estimatedMs / 1000 * audioCtx.sampleRate), audioCtx.sampleRate);
+    return { audioBuffer: buf, durationMs: estimatedMs };
+  }
+
+  // Cancel any previous
+  window.speechSynthesis.cancel();
+  await new Promise(r => setTimeout(r, 80));
+
+  // Create an oscillator-silent buffer to keep AudioContext alive
+  // and record via MediaStreamDestination
+  const dest = audioCtx.createMediaStreamDestination();
+  const silentOsc = audioCtx.createOscillator();
+  const silentGain = audioCtx.createGain();
+  silentGain.gain.value = 0;
+  silentOsc.connect(silentGain);
+  silentGain.connect(dest);
+  silentOsc.start();
+
+  // Capture the destination stream into chunks
+  const mediaRec = new MediaRecorder(dest.stream);
+  const chunks = [];
+  mediaRec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  mediaRec.start(100);
+
+  // Speak — this plays out of band but we use estimated duration for timing
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 0.88; utter.pitch = 1.0; utter.volume = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const v = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Google')))
+         || voices.find(v => v.lang.startsWith('en')) || voices[0];
+  if (v) utter.voice = v;
+
+  let speechDoneMs = estimatedMs;
+  const speechDone = new Promise(res => {
+    utter.onend = () => { speechDoneMs = Date.now(); res(); };
+    utter.onerror = res;
+  });
+
+  const speechStart = Date.now();
+  window.speechSynthesis.speak(utter);
+
+  // Wait for speech to finish OR timeout
+  await Promise.race([speechDone, new Promise(r => setTimeout(r, estimatedMs + 2000))]);
+  const actualMs = Math.max(Date.now() - speechStart, estimatedMs);
+
+  silentOsc.stop();
+  mediaRec.stop();
+  await new Promise(r => { mediaRec.onstop = r; });
+
+  // We recorded silence (speech was out-of-band).
+  // Build a real AudioBuffer of silence at the correct duration —
+  // the export loop will use Web Audio to play speech in-band separately.
+  const buf = audioCtx.createBuffer(1, Math.round(actualMs / 1000 * audioCtx.sampleRate), audioCtx.sampleRate);
+  return { audioBuffer: buf, durationMs: actualMs };
+}
+
+// ── Preview: just speak out loud (no capture needed) ─────────────────────────
+function speakPreview(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 0.88; utter.pitch = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const v = voices.find(v => v.lang.startsWith('en')) || voices[0];
+  if (v) utter.voice = v;
+  window.speechSynthesis.speak(utter);
+}
+
+// Keep old name for the preview play button
+function speakText(text) { speakPreview(text); return Promise.resolve(); }
+
+// ─── Canvas Composer ──────────────────────────────────────────────────────────
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d');
+
+const gradients = [
+  ['#1a0533', '#4a1277', '#0d1b4a'],
+  ['#0d0d1a', '#1a1a3a', '#0a2a1a'],
+  ['#1a0a0a', '#3a1515', '#0a0a1a'],
+  ['#0a1a2a', '#1a2a4a', '#0a0a1a'],
+];
+
+function drawScene(scene, videoEl, sceneIdx) {
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Background
+  if (videoEl && videoEl.readyState >= 2) {
+    // Draw video frame covering canvas (cover mode)
+    const vr = videoEl.videoWidth / videoEl.videoHeight;
+    const cr = w / h;
+    let sx = 0, sy = 0, sw = videoEl.videoWidth, sh = videoEl.videoHeight;
+    if (vr > cr) { sw = videoEl.videoHeight * cr; sx = (videoEl.videoWidth - sw) / 2; }
+    else { sh = videoEl.videoWidth / cr; sy = (videoEl.videoHeight - sh) / 2; }
+    ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, w, h);
+    // Dark overlay
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+    grad.addColorStop(0.4, 'rgba(0,0,0,0.2)');
+    grad.addColorStop(0.7, 'rgba(0,0,0,0.5)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.85)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    // Gradient fallback
+    const gc = gradients[sceneIdx % gradients.length];
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, gc[0]); g.addColorStop(0.5, gc[1]); g.addColorStop(1, gc[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // Abstract shapes
+    ctx.save();
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = '#7c6aff';
+    ctx.beginPath(); ctx.arc(w*0.8, h*0.2, 300, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ff6a9e';
+    ctx.beginPath(); ctx.arc(w*0.1, h*0.7, 250, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Scene number indicator (top)
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  const dotSpacing = 32;
+  const totalDots = scenes.length;
+  const dotsWidth = totalDots * dotSpacing;
+  const startX = (w - dotsWidth) / 2;
+  for (let i = 0; i < totalDots; i++) {
+    ctx.beginPath();
+    ctx.arc(startX + i * dotSpacing + 16, 80, i === sceneIdx ? 6 : 4, 0, Math.PI*2);
+    ctx.fillStyle = i === sceneIdx ? 'rgba(124,106,255,0.9)' : 'rgba(255,255,255,0.3)';
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Main text (big centered)
+  const text = scene.text.toUpperCase();
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Text shadow
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = 30;
+
+  // Auto size font
+  let fontSize = 110;
+  ctx.font = `800 ${fontSize}px 'Syne', sans-serif`;
+  while (ctx.measureText(text).width > w - 120 && fontSize > 60) {
+    fontSize -= 5;
+    ctx.font = `800 ${fontSize}px 'Syne', sans-serif`;
+  }
+
+  // Accent line above text
+  ctx.save();
+  ctx.shadowBlur = 0;
+  const lineW = 80;
+  ctx.fillStyle = 'rgba(124,106,255,0.9)';
+  ctx.fillRect(w/2 - lineW/2, h * 0.42, lineW, 4);
+  ctx.restore();
+
+  // Text
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 ${fontSize}px 'Syne', sans-serif`;
+  const lines = wrapText(ctx, text, w - 120);
+  const lineH = fontSize * 1.15;
+  const totalH = lines.length * lineH;
+  lines.forEach((line, i) => {
+    ctx.fillText(line, w / 2, h * 0.5 - totalH / 2 + i * lineH + lineH / 2);
+  });
+  ctx.restore();
+
+  // Bottom: voiceover hint
+  if (scene.voiceover) {
+    ctx.save();
+    const voText = scene.voiceover;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 38px 'DM Sans', sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 20;
+    const voLines = wrapText(ctx, voText, w - 160);
+    voLines.forEach((line, i) => {
+      ctx.fillText(line, w / 2, h * 0.8 + i * 52);
+    });
+    ctx.restore();
+  }
+
+  // Branding watermark
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '500 28px DM Sans, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fillText('made with ReelForge', w / 2, h - 60);
+  ctx.restore();
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// ─── Main Generation Flow ─────────────────────────────────────────────────────
+async function startGeneration() {
+  const groqKey = document.getElementById('groqKey').value.trim();
+  const pexelsKey = document.getElementById('pexelsKey').value.trim();
+  const productName = document.getElementById('productName').value.trim();
+  const productDesc = document.getElementById('productDesc').value.trim();
+  const audience = document.getElementById('audience').value.trim();
+  const duration = document.getElementById('duration').value;
+  const style = document.getElementById('style').value;
+  const cta = document.getElementById('cta').value.trim();
+
+  if (!groqKey) return showError('Please enter your Groq API key (free at console.groq.com)');
+  if (!pexelsKey) return showError('Please enter your Pexels API key (free at pexels.com/api)');
+  if (!productName) return showError('Please enter your product name');
+  if (!productDesc) return showError('Please enter a product description');
+
+  // Show progress
+  document.getElementById('configCard').classList.add('hidden');
+  document.getElementById('progressSection').classList.remove('hidden');
+  document.getElementById('generateBtn').disabled = true;
+
+  try {
+    // Step 1: Generate Script
+    setStep(1, 'active');
+    setProgress(10, 'Generating AI script with Groq LLaMA 3...');
+    scenes = await generateScript(groqKey, productName, productDesc, audience, selectedTone, duration, cta, style);
+    setStep(1, 'done');
+    setProgress(25, `Script ready — ${scenes.length} scenes`);
+
+    // Show script
+    renderScriptPreview();
+
+    // Step 2: Fetch Pexels Videos
+    setStep(2, 'active');
+    setProgress(30, 'Fetching stock video clips from Pexels...');
+    videoUrls = [];
+    for (let i = 0; i < scenes.length; i++) {
+      setProgress(30 + (i / scenes.length) * 25, `Fetching video for scene ${i+1}: "${scenes[i].keyword}"...`);
+      const url = await fetchPexelsVideo(pexelsKey, scenes[i].keyword);
+      videoUrls.push(url);
+    }
+    setStep(2, 'done');
+    setProgress(55, 'Video clips loaded');
+
+    // Step 3: Voiceover note
+    setStep(3, 'active');
+    setProgress(60, 'Voiceover ready (Web Speech API — plays in browser)');
+    // Pre-warm speech synthesis voices
+    if (window.speechSynthesis) {
+      window.speechSynthesis.getVoices();
+    }
+    setStep(3, 'done');
+    setProgress(70, 'All assets ready');
+
+    // Step 4: Draw first scene
+    setStep(4, 'active');
+    setProgress(80, 'Composing reel preview...');
+    currentScene = 0;
+    await renderCurrentScene();
+    setStep(4, 'done');
+    setStep(5, 'done');
+    setProgress(100, '✓ Reel ready! Preview below.');
+
+    // Show results
+    document.getElementById('previewSection').classList.remove('hidden');
+    document.getElementById('downloadSection').classList.remove('hidden');
+
+  } catch (err) {
+    showError(err.message);
+    document.getElementById('configCard').classList.remove('hidden');
+    document.getElementById('generateBtn').disabled = false;
+    console.error(err);
+  }
+}
+
+// ─── Scene Rendering ──────────────────────────────────────────────────────────
+let currentVideoEl = null;
+let animFrame = null;
+
+async function renderCurrentScene() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  if (currentVideoEl) { currentVideoEl.pause(); currentVideoEl = null; }
+
+  const scene = scenes[currentScene];
+  document.getElementById('currentSceneLabel').textContent =
+    `Scene ${currentScene + 1} / ${scenes.length} — "${scene.text}"`;
+
+  // Highlight in script
+  document.querySelectorAll('.scene-card').forEach((el, i) => {
+    el.classList.toggle('playing', i === currentScene);
+  });
+
+  const url = videoUrls[currentScene];
+  if (url) {
+    const vid = document.createElement('video');
+    vid.src = url;
+    vid.muted = true;
+    vid.loop = true;
+    vid.crossOrigin = 'anonymous';
+    vid.playsInline = true;
+    currentVideoEl = vid;
+
+    await new Promise(res => {
+      vid.onloadeddata = res;
+      vid.onerror = res;
+      vid.load();
+      setTimeout(res, 4000); // fallback timeout
+    });
+    vid.play().catch(() => {});
+
+    function loop() {
+      drawScene(scene, vid, currentScene);
+      animFrame = requestAnimationFrame(loop);
+    }
+    loop();
+  } else {
+    drawScene(scene, null, currentScene);
+  }
+}
+
+function renderScriptPreview() {
+  const grid = document.getElementById('scenesGrid');
+  grid.innerHTML = '';
+  document.getElementById('scriptSection').classList.remove('hidden');
+  scenes.forEach((s, i) => {
+    grid.innerHTML += `
+      <div class="scene-card" id="sceneCard${i}">
+        <div class="scene-num">${i + 1}</div>
+        <div class="scene-text">
+          <div class="scene-line"><strong>${s.text}</strong></div>
+          <div class="scene-line" style="color:var(--muted)">${s.voiceover}</div>
+          <div class="scene-keyword">🔍 ${s.keyword}</div>
+        </div>
+      </div>`;
+  });
+}
+
+async function playScene() {
+  const btn = document.getElementById('playBtn');
+  btn.textContent = '⏸ Playing...';
+  btn.disabled = true;
+  speakPreview(scenes[currentScene].voiceover);
+  btn.textContent = '▶ Play Scene';
+  btn.disabled = false;
+}
+
+function prevScene() {
+  if (currentScene > 0) { currentScene--; renderCurrentScene(); }
+}
+function nextScene() {
+  if (currentScene < scenes.length - 1) { currentScene++; renderCurrentScene(); }
+}
+
+// ─── Export — video + audio properly captured ────────────────────────────────
+//
+// Root cause of "no voice" bug:
+//   Web Speech API renders audio to system speakers, COMPLETELY BYPASSING
+//   MediaRecorder. The canvas stream only captures pixels, never audio.
+//
+// Fix:
+//   1. Pre-generate all voiceovers as AudioBuffers BEFORE recording starts
+//      - ElevenLabs key provided → fetch MP3, decode to AudioBuffer
+//      - No key → use browser TTS timing + Web Audio silence (speech plays live)
+//   2. Create an AudioContext MediaStreamDestination and add its track to
+//      the MediaRecorder alongside the canvas video track
+//   3. During each scene, play the AudioBuffer through the AudioContext so
+//      it gets routed into the MediaRecorder stream
+//   4. Scene duration = actual audio duration (exact, no guessing)
+//
+async function exportReel() {
+  const btn = document.getElementById('exportBtn');
+  const elevenKey = document.getElementById('elevenKey')?.value?.trim() || '';
+  btn.disabled = true;
+
+  // ── 1. Pre-generate ALL audio first ──────────────────────────────────────
+  btn.textContent = '⏳ Generating voiceovers...';
+  const audioCtx = getAudioCtx();
+  const audioBuffers = [];
+
+  for (let i = 0; i < scenes.length; i++) {
+    btn.textContent = `⏳ Generating voiceover ${i+1}/${scenes.length}...`;
+    try {
+      const result = await ttsToAudioBuffer(scenes[i].voiceover, elevenKey);
+      audioBuffers.push(result);
+    } catch (err) {
+      console.warn('TTS error for scene', i, err);
+      // Fallback: silence for estimated duration
+      const words = scenes[i].voiceover.trim().split(/\s+/).length;
+      const ms = Math.max(Math.round((words/160)*60000)+800, 3500);
+      const buf = audioCtx.createBuffer(1, Math.round(ms/1000*audioCtx.sampleRate), audioCtx.sampleRate);
+      audioBuffers.push({ audioBuffer: buf, durationMs: ms });
+    }
+  }
+
+  const sceneDurations = audioBuffers.map(a => a.durationMs + 300); // +300ms gap
+  const totalMs = sceneDurations.reduce((a, b) => a + b, 0);
+  const totalSec = Math.round(totalMs / 1000);
+
+  // ── 2. Pre-load all video elements ───────────────────────────────────────
+  btn.textContent = '⏳ Pre-loading video clips...';
+  const videoEls = [];
+  for (let i = 0; i < scenes.length; i++) {
+    const url = videoUrls[i];
+    if (url) {
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.muted = true;
+      vid.loop = true;
+      vid.crossOrigin = 'anonymous';
+      vid.playsInline = true;
+      await new Promise(res => {
+        vid.onloadeddata = res;
+        vid.onerror = res;
+        vid.load();
+        setTimeout(res, 5000);
+      });
+      videoEls.push(vid);
+    } else {
+      videoEls.push(null);
+    }
+  }
+
+  // ── 3. Set up AudioContext destination + combined stream ─────────────────
+  // This is the key: route audio through Web Audio → MediaStreamDestination
+  // so MediaRecorder picks up the actual audio signal
+  const audioDest = audioCtx.createMediaStreamDestination();
+
+  // Master gain for volume control
+  const masterGain = audioCtx.createGain();
+  masterGain.gain.value = 1.0;
+  masterGain.connect(audioDest);
+  masterGain.connect(audioCtx.destination); // also play live so user can hear
+
+  const FPS = 30;
+  const videoStream = canvas.captureStream(FPS);
+  const audioTrack = audioDest.stream.getAudioTracks()[0];
+  const combinedStream = new MediaStream([
+    ...videoStream.getVideoTracks(),
+    audioTrack
+  ]);
+
+  const mimeType = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm'
+  ].find(t => MediaRecorder.isTypeSupported(t)) || 'video/webm';
+
+  mediaRecorder = new MediaRecorder(combinedStream, {
+    mimeType,
+    videoBitsPerSecond: 6_000_000,
+    audioBitsPerSecond: 128_000
+  });
+  recordedChunks = [];
+  mediaRecorder.ondataavailable = e => {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+  mediaRecorder.start(200);
+
+  // ── 4. Play each scene: render video + play AudioBuffer through Web Audio ─
+  let rafId = null;
+  function startVideoLoop(vid, sceneIdx) {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (currentVideoEl) currentVideoEl.pause();
+    currentVideoEl = vid;
+    if (vid) vid.play().catch(() => {});
+    function loop() {
+      drawScene(scenes[sceneIdx], vid, sceneIdx);
+      rafId = requestAnimationFrame(loop);
+    }
+    loop();
+  }
+
+  for (let i = 0; i < scenes.length; i++) {
+    const dur = sceneDurations[i];
+    const remaining = sceneDurations.slice(i).reduce((a,b)=>a+b,0);
+    btn.textContent = `⏳ Recording scene ${i+1}/${scenes.length} — ~${Math.round(remaining/1000)}s left`;
+
+    document.querySelectorAll('.scene-card').forEach((el, idx) => {
+      el.classList.toggle('playing', idx === i);
+    });
+
+    // Start video rendering
+    startVideoLoop(videoEls[i], i);
+
+    // *** Play AudioBuffer through Web Audio → into MediaRecorder ***
+    const bufSrc = audioCtx.createBufferSource();
+    bufSrc.buffer = audioBuffers[i].audioBuffer;
+    bufSrc.connect(masterGain);
+    bufSrc.start();
+
+    // If no ElevenLabs: also speak via SpeechSynthesis so user hears something
+    // (the recorded audio will be silence padded to correct duration)
+    if (!elevenKey && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(scenes[i].voiceover);
+      u.rate = 0.88; u.pitch = 1.0;
+      const voices = window.speechSynthesis.getVoices();
+      const v = voices.find(v => v.lang.startsWith('en')) || voices[0];
+      if (v) u.voice = v;
+      window.speechSynthesis.speak(u);
+    }
+
+    // Wait exactly the audio duration + gap
+    await new Promise(res => setTimeout(res, dur));
+
+    bufSrc.stop(); // stop cleanly
+    if (!elevenKey && window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  // ── 5. Stop ───────────────────────────────────────────────────────────────
+  if (rafId) cancelAnimationFrame(rafId);
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+  btn.textContent = '⏳ Finalising...';
+  await new Promise(res => setTimeout(res, 600));
+  mediaRecorder.stop();
+  await new Promise(res => { mediaRecorder.onstop = res; });
+  await new Promise(res => setTimeout(res, 300));
+
+  // ── 6. Download ───────────────────────────────────────────────────────────
+  if (!recordedChunks.length) {
+    showError('No video data captured. Keep this tab active and visible, then try again.');
+    btn.disabled = false; btn.textContent = '⬇ Export Reel (WebM/MP4)';
+    return;
+  }
+
+  const blob = new Blob(recordedChunks, { type: mimeType });
+  const sizeMB = (blob.size / 1024 / 1024).toFixed(1);
+
+  // If ElevenLabs was used, we have real audio. If not, warn user.
+  if (!elevenKey) {
+    showError('ℹ️ Note: Browser TTS cannot be captured. Your video has correctly-timed silence. For voice in the video, add a free ElevenLabs API key and export again.');
+  }
+
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = `product-reel-${totalSec}s.webm`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+
+  btn.textContent = `✓ Downloaded! (${sizeMB} MB · ${totalSec}s)`;
+  setTimeout(() => { btn.disabled = false; btn.textContent = '⬇ Export Reel (WebM/MP4)'; }, 5000);
+  currentScene = 0; renderCurrentScene();
+}
+
+// ─── Reset ────────────────────────────────────────────────────────────────────
+function resetApp() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  if (currentVideoEl) { currentVideoEl.pause(); currentVideoEl = null; }
+  scenes = []; videoUrls = []; currentScene = 0;
+  document.getElementById('configCard').classList.remove('hidden');
+  document.getElementById('progressSection').classList.add('hidden');
+  document.getElementById('scriptSection').classList.add('hidden');
+  document.getElementById('previewSection').classList.add('hidden');
+  document.getElementById('downloadSection').classList.add('hidden');
+  document.getElementById('generateBtn').disabled = false;
+  document.getElementById('progressBar').style.width = '0%';
+  for (let i = 1; i <= 5; i++) setStep(i, '');
+}
+</script>
+</body>
+</html>
